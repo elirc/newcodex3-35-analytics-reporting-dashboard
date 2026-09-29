@@ -1,0 +1,47 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ExportStatus {
+  QUEUED
+  RUNNING
+  COMPLETE
+  FAILED
+}
+
+model Report {
+  id          String      @id @default(cuid())
+  name        String
+  ownerId     String
+  definition  Json
+  visibility  String      @default("private")
+  schedules   Schedule[]
+  runs        ReportRun[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model ReportRun {
+  id          String       @id @default(cuid())
+  reportId    String
+  report      Report       @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  filters     Json
+  status      ExportStatus @default(QUEUED)
+  outputUrl   String?
+  requestedBy String
+  createdAt   DateTime     @default(now())
+}
+
+model Schedule {
+  id          String   @id @default(cuid())
+  reportId    String
+  report      Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  cron        String
+  recipients  String[]
+  enabled     Boolean  @default(true)
+}
